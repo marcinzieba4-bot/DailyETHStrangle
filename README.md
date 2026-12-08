@@ -257,3 +257,7 @@ sensitivity to fills, and a live checklist.
 ```
 python3 report/build_weekend_report.py   # -> results/weekend_strategy.html + results/weekend_strategy.json
 ```
+
+Data refreshed through 8 Dec 2026 (last full weekend 5-6 Dec): $125,411 -> $942,868 (+42.5%/yr), max drawdown -19.0%
+(peak 5 Apr 2026, not yet recovered), 2026 YTD -14.9%. Without the 3% hedge: +45.3%/yr, max drawdown -20.9%.
+Refresh data with `python3 -c "import sim.data as d; d.refresh_history()"` and `python3 sim/fetch_daily_iv.py`.

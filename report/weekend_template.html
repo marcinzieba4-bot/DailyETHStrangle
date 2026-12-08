@@ -226,9 +226,9 @@ footer code, p code, li code, td code { font-family: var(--font-mono); font-size
     <ul class="tight">
       <li><strong>The edge is the weekend calendar, not daily vol in general.</strong> Saturday options are priced for more movement than Saturdays deliver, and Sunday options for less than Sundays deliver, because Monday's 08:00 expiry carries the weekend gap into the Asian/European open. Other weekdays showed no edge.</li>
       <li><strong>Sunday made most of the money</strong> (<span data-v="sun_total"></span>) though it wins only <span data-v="sun_win"></span> of the time. Saturday added <span data-v="sat_total"></span> with a <span data-v="sat_win"></span> hit rate. Together they offset each other's bad weekends.</li>
-      <li><strong>The 3% hedge is close-to-free insurance.</strong> Its net result was <span data-v="hedge_net"></span> in total, yet the yearly return is about the same with it (<span data-v="cagr"></span>) as without (<span data-v="nh_cagr"></span>). It cut the max drawdown from <span data-v="nh_dd"></span> to <span data-v="maxdd"></span> and the worst single day from <span data-v="nh_worst"></span> to <span data-v="worst_day"></span>.</li>
+      <li><strong>The 3% hedge is insurance, and lately it has cost money.</strong> Its net result was <span data-v="hedge_net"></span>. With it the strategy made <span data-v="cagr"></span>/yr with a max drawdown of <span data-v="maxdd"></span> and a worst day of <span data-v="worst_day"></span>. Without it: <span data-v="nh_cagr"></span>/yr, <span data-v="nh_dd"></span> and <span data-v="nh_worst"></span>. Its worst weekend was <span data-v="h_worst_story"></span>.</li>
       <li><strong>Recovery sizing is gentle</strong>: at most 1.5× the account, and only on Saturdays. It was active on <span data-v="rec_share"></span> of Saturdays and adds about <span data-v="rec_gain"></span> a year over fixed 1× sizing.</li>
-      <li><strong>Expect flat years.</strong> 2023, 2024 and 2026 so far returned <span data-v="y2023"></span>, <span data-v="y2024"></span> and <span data-v="y2026"></span>, and nearly all the profit came in 2021, 2022 and 2025. A random 2-year resample of the history looks kinder (median <span data-v="boot_med"></span>/yr, only <span data-v="boot_loss"></span> of paths lost money) because it mixes good and bad stretches. Plan for a year that makes nothing.</li>
+      <li><strong>Expect weak and losing years.</strong> 2023 and 2024 returned <span data-v="y2023"></span> and <span data-v="y2024"></span>, and 2026 is <span data-v="y2026"></span> so far. Nearly all the profit came in 2021, 2022 and 2025. A random 2-year resample of the history looks kinder (median <span data-v="boot_med"></span>/yr, only <span data-v="boot_loss"></span> of paths lost money) because it mixes good and bad stretches. Size so that a −15% to −20% year is bearable.</li>
       <li><strong>How to use it:</strong> start at 0.5× the account for 8–12 weekends to check that your real fills match the 1.5% haircut assumed here, then move to 1×. The backtest is a USD account, so sell the wstETH first or short 62.45 ETH of perp against it before trading.</li>
     </ul>
   </div>
@@ -312,7 +312,7 @@ footer code, p code, li code, td code { font-family: var(--font-mono); font-size
 
 <section id="s-hedge" aria-labelledby="h-hedge">
   <h2 id="h-hedge">The 3% hedge: what it did</h2>
-  <p>The hedge triggered on <strong data-v="triggers"></strong> of <span data-v="weekends"></span> Saturdays (<span data-v="trig_down"></span> after a fall, <span data-v="trig_up"></span> after a rise). The median trigger came at <span data-v="trig_hour"></span> UTC. It made money on only <span data-v="trig_helped"></span> of them, but when it helped it added <span data-v="h_up"></span> of the account on average, and when it hurt it cost <span data-v="h_dn"></span>. The largest save was <span data-v="h_max"></span>. Below, each dot is a triggered Saturday. Dots above the diagonal are Saturdays where the hedge improved the result.</p>
+  <p>The hedge triggered on <strong data-v="triggers"></strong> of <span data-v="weekends"></span> Saturdays (<span data-v="trig_down"></span> after a fall, <span data-v="trig_up"></span> after a rise). The median trigger came at <span data-v="trig_hour"></span> UTC. It made money on only <span data-v="trig_helped"></span> of them, but when it helped it added <span data-v="h_up"></span> of the account on average, and when it hurt it cost <span data-v="h_dn"></span>. The largest save was <span data-v="h_max"></span> and the largest loss <span data-v="h_min"></span>. Below, each dot is a triggered Saturday. Dots above the diagonal are Saturdays where the hedge improved the result.</p>
   <div class="two">
     <div class="card pad"><div class="chart" id="hedgechart"></div>
       <div class="legend" aria-hidden="true"><span><i class="key-dot" style="background:var(--s3)"></i>Hedge helped</span><span><i class="key-dot" style="background:var(--neg)"></i>Hedge hurt</span><span><i class="key-dash"></i>No change</span></div>
@@ -457,7 +457,7 @@ const sunKeep = sunW.reduce((a, w) => a + (Math.abs(w.sun_move) - w.sun_cost / w
 const V = {
   period: dstr(S.start) + " – " + dstr(lastFull.sun),
   weekends: String(S.weekends), cap: usd(S.cap), final: usd(S.final), total: fp(S.total, 0), cagr: fp(S.cagr), maxdd: pc(S.maxdd),
-  ddspan: "peak " + dstr(S.dd_peak) + ", recovered " + (S.dd_rec ? dstr(S.dd_rec) : "not yet"),
+  ddspan: "peak " + dstr(S.dd_peak) + (S.dd_rec ? ", recovered " + dstr(S.dd_rec) : ", not yet recovered"),
   win: Math.round(S.win * 100) + "%", sat_win: Math.round(S.sat_win * 100) + "%", sun_win: Math.round(S.sun_win * 100) + "%",
   sharpe: S.sharpe.toFixed(2), worstwk: fp(worstW.wkpct), worstwkd: dstr(worstW.sat, "Sat") + ", " + sUsd(worstW.wk),
   sun_total: sUsd(S.sun_total), sat_total: sUsd(S.sat_total), hedge_net: sUsd(hedgeNet),
@@ -472,6 +472,8 @@ const V = {
   trig_helped: Math.round(trig.filter(w => w.hnet > 0).length / trig.length * 100) + "%",
   nh_worst: pc(S.nohedge.worst), worst_day: pc(S.worst_day),
   h_up: fp(avgOf(trig.filter(w => w.hnet > 0)), 1), h_dn: fp(avgOf(trig.filter(w => w.hnet <= 0)), 1),
+  h_min: (() => { const m = trig.reduce((a, w) => w.hnet / w.eq0 < a.hnet / a.eq0 ? w : a); return fp(m.hnet / m.eq0 * 100) + " on " + dstr(m.sat); })(),
+  h_worst_story: (() => { const m = trig.reduce((a, w) => w.hnet < a.hnet ? w : a); return dstr(m.sat, "Sat") + ": ETH was " + fp((m.tprice / m.S0 - 1) * 100) + " from the strike at " + hh(m.trig) + " UTC, the hedge " + (m.heth > 0 ? "bought" : "sold") + " there, and by 06:00 ETH was back to " + fp((m.path_sat[22] / m.S0 - 1) * 100) + ", so the hedge lost " + usd(-m.hnet) + " while the options alone made " + sUsd(m.opt); })(),
   h_max: (() => { const m = trig.reduce((a, w) => w.hnet / w.eq0 > a.hnet / a.eq0 ? w : a); return fp(m.hnet / m.eq0 * 100) + " on " + dstr(m.sat); })(),
   fill0: fp(S.fills["0.000"].cagr), fill3: fp(S.fills["0.030"].cagr), fill5: fp(S.fills["0.050"].cagr),
   sp_sat: Math.round(S.spread_sat * 100) + "%", sp_sun: Math.round(S.spread_sun * 100) + "%",
@@ -536,7 +538,7 @@ function drawEdge() {
   let h = "<thead><tr><th>Year</th><th>Sat premium</th><th>Sat avg |move|</th><th>Seller keeps</th><th>Sun premium</th><th>Sun avg |move|</th><th>Buyer gains</th></tr></thead><tbody>";
   edgeRows().forEach(r => {
     const se = (r.sr - r.sm) / r.sr * 100, be = (r.um - r.ur) / r.ur * 100;
-    h += `<tr><th scope="row">${r.year}${r.year === 2021 ? " <span class='muted'>(from Mar)</span>" : r.year === 2026 ? " <span class='muted'>(to Nov)</span>" : ""}</th><td>${r.sr.toFixed(2)}%</td><td>${r.sm.toFixed(2)}%</td><td class="${tone(se)}">${fp(se, 0)}</td><td>${r.ur.toFixed(2)}%</td><td>${r.um.toFixed(2)}%</td><td class="${tone(be)}">${fp(be, 0)}</td></tr>`;
+    h += `<tr><th scope="row">${r.year}${r.year === 2021 ? " <span class='muted'>(from Mar)</span>" : r.year === +lastFull.sun.slice(0, 4) ? ` <span class='muted'>(to ${MON[+lastFull.sun.slice(5, 7) - 1]})</span>` : ""}</th><td>${r.sr.toFixed(2)}%</td><td>${r.sm.toFixed(2)}%</td><td class="${tone(se)}">${fp(se, 0)}</td><td>${r.ur.toFixed(2)}%</td><td>${r.um.toFixed(2)}%</td><td class="${tone(be)}">${fp(be, 0)}</td></tr>`;
   });
   t.innerHTML = h + "</tbody>";
   const R = edgeRows(), badS = R.filter(r => r.sr < r.sm).map(r => r.year), badU = R.filter(r => r.um < r.ur).map(r => r.year);
@@ -663,7 +665,8 @@ const presets = (() => {
   const sunBest = sunW.reduce((a, w) => w.sunpct > a.sunpct ? w : a);
   return [
     ["Typical weekend", med], ["Hedge saved the day", saved], ["Hedge cost money", costly], ["Best weekend", bestW],
-    ["Worst weekend", worstW], ["Recovery at the 1.5× cap", capw], ["Best Sunday", sunBest], ["Latest", lastFull],
+    ["Worst weekend", worstW], ["Recovery at the 1.5× cap", capw], ["Best Sunday", sunBest],
+    ["14 Nov 2026 · your first live weekend", WK.find(w => w.sat === "2026-11-14")], ["Latest", lastFull],
   ].filter(p => p[1]);
 })();
 const chipBox = document.getElementById("presets");
