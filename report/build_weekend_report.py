@@ -27,9 +27,10 @@ CFG = dict(spread=0.015, side_by_dow={5: 1, 6: -1}, recovery=True, rec_k=8, rec_
 SPREAD = 0.015
 
 
-def main():
+def build(cap=CAP, extras=True):
+    """Run the chosen strategy from `cap` and return the report data (weeks, stats, yearly, monthly, series) plus raw equity."""
     days, paths = load_days()
-    r = simulate(days, paths, **CFG, cap0=CAP, log=True)
+    r = simulate(days, paths, **CFG, cap0=cap, log=True)
     tr = pd.DataFrame(r["trades"])
     idx = {d.strftime("%Y-%m-%d"): i for i, d in enumerate(days.index)}
     sat = tr[tr.side == "sell"].set_index("date")
@@ -77,16 +78,22 @@ def main():
         longest = max(longest, streak)
     trig = W[W.trig.notna()]
     wr = W.wkpct / 100
-    nohedge = simulate(days, paths, **{**CFG, "hedge_trigger": None}, cap0=CAP)
-    sat_only = simulate(days, paths, **{**CFG, "side_by_dow": {5: 1}}, cap0=CAP)
-    norec = simulate(days, paths, **{**CFG, "recovery": False}, cap0=CAP)
-    sunrec = simulate(days, paths, **CFG, recovery_buy=True, rec_k_buy=8, rec_cap_buy=1.5, cap0=CAP)
-    boot = bootstrap(days, paths, CFG)
-    fills = {f"{sp:.3f}": dict(cagr=(x := simulate(days, paths, **{**CFG, "spread": sp}, cap0=CAP))["cagr"], maxdd=x["maxdd"]) for sp in (0.0, 0.03, 0.05)}
+    nohedge = simulate(days, paths, **{**CFG, "hedge_trigger": None}, cap0=cap)
+    if not extras:
+        sat_only = norec = sunrec = dict(cagr=float("nan"), maxdd=float("nan"))
+        boot, fills = {}, {}
+    else:
+        sat_only = norec = sunrec = None
+    if extras:
+        sat_only = simulate(days, paths, **{**CFG, "side_by_dow": {5: 1}}, cap0=cap)
+        norec = simulate(days, paths, **{**CFG, "recovery": False}, cap0=cap)
+        sunrec = simulate(days, paths, **CFG, recovery_buy=True, rec_k_buy=8, rec_cap_buy=1.5, cap0=cap)
+        boot = bootstrap(days, paths, CFG)
+        fills = {f"{sp:.3f}": dict(cagr=(x := simulate(days, paths, **{**CFG, "spread": sp}, cap0=cap))["cagr"], maxdd=x["maxdd"]) for sp in (0.0, 0.03, 0.05)}
     sp_sat = float(days.loc[days.dow == 5, "spread"].median())
     sp_sun = float(days.loc[days.dow == 6, "spread"].median())
     stats = dict(
-        start=W.sat.iloc[0], end=W.sun.iloc[-1], weekends=int(len(W)), cap=CAP, final=float(e.iloc[-1]), total=float((e.iloc[-1] / CAP - 1) * 100),
+        start=W.sat.iloc[0], end=W.sun.iloc[-1], weekends=int(len(W)), cap=cap, final=float(e.iloc[-1]), total=float((e.iloc[-1] / cap - 1) * 100),
         cagr=float(r["cagr"]), maxdd=float(r["maxdd"]), dd_peak=str(peak.date()), dd_trough=str(trough.date()),
         dd_rec=str(rec.index[0].date()) if len(rec) else None, sharpe=float(wr.mean() / wr.std() * np.sqrt(52)),
         win=float((W.wk > 0).mean()), sat_win=float((W.satpnl > 0).mean()), sun_win=float((W.sunpnl > 0).mean()),
@@ -111,11 +118,17 @@ def main():
                            end=float(g.eq2.iloc[-1]), sat_rate=float(g.rate.mean() * 100), sat_move=float(g.move.abs().mean()),
                            sun_rate=float((g.sun_cost / g.sun_notional).mean() * 100), sun_move=float(g.sun_move.abs().mean())))
     mo = e.resample("ME").last()
-    mret = (mo / mo.shift(1).fillna(CAP) - 1) * 100
+    mret = (mo / mo.shift(1).fillna(cap) - 1) * 100
     monthly = {str(y): {str(m): float(v) for m, v in g.groupby(g.index.month).sum().items()} for y, g in mret.groupby(mret.index.year)}
     ew = e.resample("W").last()
     data = dict(cfg={k: (str(v) if isinstance(v, dict) else v) for k, v in CFG.items()}, stats=stats, yearly=yearly, monthly=monthly, weeks=weeks,
                 series=dict(dates=[str(x.date()) for x in ew.index], eq=[round(v, 0) for v in ew], dd=[round(v * 100, 2) for v in (ew / ew.cummax() - 1)]))
+    return data, r, days, paths
+
+
+def main():
+    data, r, days, paths = build(CAP)
+    stats = data["stats"]
     with open(os.path.join(ROOT, "results", "weekend_strategy.json"), "w") as fh:
         json.dump(data, fh, default=float)
     tpl = open(os.path.join(ROOT, "report", "weekend_template.html")).read()
@@ -123,7 +136,7 @@ def main():
     out = os.path.join(ROOT, "results", "weekend_strategy.html")
     open(out, "w").write(html)
     print("wrote", out, f"{len(html)/1024:.0f} KB", "| final", round(stats["final"]), "cagr", round(stats["cagr"], 1), "dd", round(stats["maxdd"], 1),
-          "| no-hedge", round(nohedge["cagr"], 1), "| sat-only", round(sat_only["cagr"], 1), "| no-rec", round(norec["cagr"], 1), round(norec["maxdd"], 1))
+          "| no-hedge", round(stats["nohedge"]["cagr"], 1), "| sat-only", round(stats["sat_only"]["cagr"], 1), "| no-rec", round(stats["norec"]["cagr"], 1))
 
 
 if __name__ == "__main__":

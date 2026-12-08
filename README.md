@@ -261,3 +261,23 @@ python3 report/build_weekend_report.py   # -> results/weekend_strategy.html + re
 Data refreshed through 8 Dec 2026 (last full weekend 5-6 Dec): $125,411 -> $942,868 (+42.5%/yr), max drawdown -19.0%
 (peak 5 Apr 2026, not yet recovered), 2026 YTD -14.9%. Without the 3% hedge: +45.3%/yr, max drawdown -20.9%.
 Refresh data with `python3 -c "import sim.data as d; d.refresh_history()"` and `python3 sim/fetch_daily_iv.py`.
+
+## WeekendETH Straddle on zembihf.xyz (`site/`)
+
+The chosen strategy is published as **WeekendETH Straddle** (id `weekend-eth`) in Strategies → Crypto, next to CandleCTA ETH,
+with a card on the front-page Strategy Desk. The pages use a neutral $100k model book (start 27 Mar 2021), not a real account.
+
+- https://zembihf.xyz/Strategies/WeekendETH/: full report (rules, timeline, edge by year, sizing worked through, cumulative profit,
+  drawdown, profit by year and leg, risk statistics, histogram, edge monitor, monthly heatmap, every trade)
+- https://zembihf.xyz/Strategies/WeekendETH/status/: what is on now (YTD/QTD/MTD by leg, the last weekend's trades, this quarter's
+  trades, and the indicators we are waiting on: entry clock, recovery size, expected Saturday premium, hedge trigger levels, edge monitor)
+
+```
+python3 site/build_site.py               # refresh book + live ETH/DVOL -> results/site/ (pages, desk_card.json, desk_entry.json)
+python3 site/deploy_site.py --dry-run    # patch the live strategies/ and home pages into results/site_patched/ (ignored by git)
+python3 site/deploy_site.py              # back up to veerock-site/backups/, upload, invalidate CloudFront (needs AWS_Key / AWS_Pass)
+```
+
+Re-run after each Monday 08:00 UTC settlement (after refreshing data). The deploy is idempotent and re-reads the live pages
+before patching. The edge monitor (last 26 weekends per leg) is a warning to review, not a sizing rule: halving size when both
+legs are negative was tested and changed little (+42.6%/yr vs +42.5%, same max drawdown; fired on 12 of 298 weekends).
